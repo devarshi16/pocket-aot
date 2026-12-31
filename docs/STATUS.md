@@ -18,7 +18,7 @@ Inspired by the subsystem reporting style of [AnyPS5](https://boykopovar.github.
 
 ## Low-hanging work
 
-Three small-gap batches have added table helpers, drawing overloads, numeric/string behavior and raw ROM input. The latest adds draw-palette state/table/reset support, leading-dot radix literals and bitwise function defaults. These subfeature changes do not on their own earn an additional whole-gate credit. See [completed work and remaining small gaps](SMALL-GAPS.md) for evidence and scope.
+Three small-gap batches have added table helpers, drawing overloads, numeric/string behavior and raw ROM input. The latest adds draw-palette state/table/reset support, leading-dot radix literals and bitwise function defaults. These subfeature changes do not on their own earn an additional whole-gate credit.
 
 | Next candidate | Work still needed |
 | --- | --- |
@@ -91,6 +91,5 @@ The earlier private profile is kept byte-for-byte as a dated provenance record. 
 - [Full 173-gate checklist](../compatibility/coverage/CHECKLIST.md)
 - [Frozen rubric](../compatibility/coverage/capability-manifest.json)
 - [Historical 20-game metadata](../compatibility/top200/results.json)
-- [Detailed planning report](../converter/PROGRESS.md)
 
 Open **PROGRESS** in Pocket Arcade for the searchable API matrix and game-result explorer. Refreshing that view reloads evidence; it does not run tests or flash firmware. Re-audit affected gates after implementation changes, refresh source hashes, rerun the public suite and use `python3 converter/coverage_report.py --write` to regenerate this page and graph. Adding scope or changing weights requires a new rubric version.

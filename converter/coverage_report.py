@@ -166,133 +166,6 @@ def load_assessment():
     return manifest, api, entries, summary
 
 
-def make_overview(manifest, summary):
-    total = Decimal(str(summary["core_capability_score_percent"]))
-    blockers = summary["sample_first_blocker_counts"]
-    memory_stops = sum(blockers.get(n, 0) for n in ("peek", "poke", "peek2", "poke2", "peek4", "poke4", "memcpy", "memset", "reload", "cstore"))
-    save_stops = sum(blockers.get(n, 0) for n in ("cartdata", "dget", "dset"))
-    rows = [
-        "# Pocket AOT implementation dashboard",
-        "",
-        f"Audited snapshot: {manifest['assessed_date']}. Rubric: {manifest['rubric_version']}.",
-        "",
-        "Open Pocket Arcade and choose **PROGRESS** for the interactive subsystem tables, API matrix and game results.",
-        "",
-        f"**Functional API names: {summary['functional_api_names']}/{summary['canonical_api_count']} ({summary['functional_api_name_presence_percent']:.1f}%).** "
-        f"The inventory contains {summary['api_status_counts'].get('supported',0)} supported, {summary['api_status_counts'].get('partial',0)} partial and {summary['api_status_counts'].get('missing',0)} missing entries. "
-        "A functional name may implement only a subset of the official behavior. Silent audio stubs remain missing.",
-        "",
-        (f"**Observed in current public host regression: {summary['regression_exercised_api_names']}/{summary['canonical_api_count']} API names** across {summary['regression_scenario_count']} completed sanitizer scenarios. "
-        "This records executed entry points and iterator steps, including controlled expected-error cases; it does not prove correctness of every overload."
-        if summary['regression_profile_fresh'] else "**Host execution coverage: unavailable or stale.** Re-run converter/test_pipeline.py to collect current execution evidence."),
-        "",
-        f"**Historical frozen game sample: {summary['sample_built']}/{summary['sample_size']} native builds; {summary['sample_owner_confirmed']}/{summary['sample_size']} display/control confirmations.** "
-        "The original cartridges and their firmware are not bundled. Independent PICO-8 reference conformance remains unmeasured.",
-        "",
-        "| API subsystem | Supported | Partial | Missing | Total | Exercised in host scenarios |",
-        "| --- | ---: | ---: | ---: | ---: | ---: |",
-    ]
-    for group in summary['api_subsystems']:
-        counts=group['status_counts'];observed=str(group['exercised']) if summary['regression_profile_fresh'] else 'Unmeasured'
-        rows.append(f"| {group['name']} | {counts.get('supported',0)} | {counts.get('partial',0)} | {counts.get('missing',0)} | {group['total']} | {observed} |")
-    rows += ["",f"Baseline: [{manifest['baseline']}]({manifest['baseline_url']}). {manifest['scope']}","",
-        "## Entire translation pipeline", "",
-        "These counts include language, input, build and validation capabilities as well as the API entries above.","",
-        "| Component | Supported | Partial | Missing | Total | Main remaining work |",
-        "| --- | ---: | ---: | ---: | ---: | --- |"]
-    remaining = {
-        "formats": "Raw ROM input; systematic version/malformed-cartridge coverage",
-        "frontend": "Varargs, goto/labels, external includes; stricter identifier behavior",
-        "semantics": "Custom iterators, coroutines, metatables; numeric/string/GC edge behavior",
-        "graphics": "Palette modes, drawing overloads, text controls, shapes and textured lines",
-        "libraries": "Advanced Lua APIs and remaining overload/edge behavior",
-        "input": "Other players, configurable repeat, keyboard/mouse and timing fidelity",
-        "services": "peek/poke and memory mapping, persistent saves, menu callbacks, cart services",
-        "audio": "Stateful sequencing, sound ROM import, synthesis and audio state queries",
-        "target": "Peak resource prediction, optimization and sustained performance qualification",
-        "validation": "Independent PICO-8 comparisons, golden frames/traces and Pico stress tests",
-    }
-    for category in summary["categories"]:
-        c=category['status_counts']
-        rows.append(f"| {category['name']} | {c.get('supported',0)} | {c.get('partial',0)} | {c.get('missing',0)} | {sum(c.values())} | {remaining[category['id']]} |")
-    rows += ["", "## Secondary planning index", "",
-        f"The original weighted capability index is **about {total.quantize(Decimal(1), rounding=ROUND_HALF_UP)}%**. "
-        "It is an engineering planning estimate. It does not measure remaining time or the probability that an unfamiliar game works.", "",
-        "| Component | Weight | Weighted-rubric score |", "| --- | ---: | ---: |"]
-    for category in summary['categories']:
-        rows.append(f"| {category['name']} | {category['weight']}% | {category['score_percent']:.1f}% |")
-    rows += ["",
-        f"The frozen checklist contains {summary['core_gate_count']} core acceptance entries. "
-        "Each component has a fixed importance weight; entries share that component's weight equally. "
-        "Supported earns 1, partial earns 0.5, and missing earns 0. Silent no-ops earn 0. "
-        "Supported means the described capability exists within its stated limits with no specific omission "
-        "identified by this audit; it does not mean complete reference equivalence.",
-        "",
-        "Component score = 100 × sum(entry credits) / number of component entries. "
-        "Overall score = sum(component weight × component score / 100).",
-        "",
-        f"Supported entries contribute {summary['supported_only_points']:.1f} points; partial entries "
-        f"contribute {summary['partial_credit_points']:.1f} more, giving {summary['core_capability_score_percent']:.1f}/100. "
-        "The weights and half-credit rule are explicit judgment calls, frozen in rubric v1. "
-        "They are not estimates of equal engineering effort. With quarter-credit versus three-quarter-credit "
-        f"for partial support, the same inventory scores {summary['sensitivity_partial_credit_25_percent']:.1f}% "
-        f"versus {summary['sensitivity_partial_credit_75_percent']:.1f}%. This is scoring sensitivity, not a confidence interval.",
-        "",
-        "The GUI, thumbnail browsing, import and USB flashing are supporting tooling. Their separate checklist "
-        f"score is {summary['supporting_tooling_score_percent']:.0f}%; they contribute zero to the translation score. "
-        "This prevents a finished-looking launcher from hiding missing game behavior.",
-        "",
-        "## Separate outcome and evidence measures",
-        "",
-        f"- Historical frozen random sample: {summary['sample_built']}/{summary['sample_size']} built native firmware "
-        f"({summary['sample_build_rate_percent']:.0f}%). {summary['sample_owner_confirmed']}/{summary['sample_size']} "
-        "also has owner-confirmed display and controls. This sample result is not universal game compatibility "
-        "or proof that every scene in a game is correct.",
-        f"- Canonical API-name presence: {summary['functional_api_names']}/{summary['canonical_api_count']} "
-        f"({summary['functional_api_name_presence_percent']:.1f}%) has some functional implementation. "
-        "Aliases are counted once and silent audio stubs are excluded. Presence is not full API semantics.",
-        "- Independent PICO-8 conformance: **not measured**. Existing assertions, sanitizers and hardware checks "
-        "are useful evidence but do not compare against a separate PICO-8 reference implementation.",
-        f"- Public test evidence: {summary['recorded_rust_tests']} recorded passing Rust tests; native semantic/function/GC fixtures and controlled failures. "
-        "Historical private evidence includes 20 fixed sampled cartridges and owner confirmation for Dusk Child. "
-        "The dashboard uses recorded tests and host execution profiles; it does not reflash hardware when viewed or refreshed.",
-        "",
-        "A game needs every capability it uses. One missing memory or save API can reject an otherwise "
-        "well-supported game, so a roughly half-built capability profile can coexist with a 5% sampled pass rate. "
-        "Completing the checklist would still not make games exceeding the Pico's RAM, flash or processing "
-        "capacity fit automatically.",
-        "",
-        "## Next measurable milestones",
-        "",
-        f"1. Memory mapping and peek/poke/memcpy/memset: {memory_stops} sampled games first stop at memory APIs. "
-        "The full implementation must preserve draw-state, shared asset and screen-memory behavior.",
-        f"2. Persistent cartridge data: {save_stops} sampled games first stop at save APIs. Add namespaced saves, "
-        "reload/reset persistence and tests before crediting cartdata/dget/dset.",
-        f"3. Custom menu callbacks: {blockers.get('menuitem', 0)} sampled games first stop at menuitem. Clearing that diagnostic "
-        "does not guarantee those games will pass their next blocker.",
-        f"4. Language extensions: {blockers.get('goto/labels', 0)} sampled games first stop at goto/labels; "
-        f"{blockers.get('varargs', 0)} at varargs and {blockers.get('costatus', 0)} at coroutine status. "
-        "Require behavioral fixtures, not syntax-only acceptance.",
-        "5. Reference comparisons: establish deterministic language, API and framebuffer results before "
-        "describing the implementation as faithfully compatible.",
-        "",
-        "## Maintain the score",
-        "",
-        "Run python3 converter/coverage_report.py --check from the repository root to validate the rubric and "
-        "source snapshot. Run it with --write to regenerate this report and the machine-readable summary. "
-        "Translator code changes make the core audit stale; UI-only code is tracked separately. Re-audit affected entries, update their evidence/status and "
-        "snapshot hashes, then recalculate. Do not award progress automatically for added lines or passing "
-        "test counts. Adding/removing scope or changing weights requires a new rubric version.",
-        "",
-        "Detailed evidence: [full checklist](../compatibility/coverage/CHECKLIST.md), "
-        "[frozen rubric](../compatibility/coverage/capability-manifest.json), "
-        "[language audit](../compatibility/coverage/language-audit.json), "
-        "[API audit](../compatibility/coverage/api-audit.json), "
-        "[historical sample metadata](../compatibility/top200/results.json).",
-        "",
-    ]
-    return "\n".join(rows)
-
 
 def make_checklist(manifest, entries, summary):
     rows = ["# Frozen capability checklist", "", manifest["status_policy"], "",
@@ -336,8 +209,8 @@ def make_status(manifest, summary):
         "## Low-hanging work", "",
         "Three small-gap batches have added table helpers, drawing overloads, numeric/string behavior and raw ROM input. "
         "The latest adds draw-palette state/table/reset support, leading-dot radix literals and bitwise function defaults. "
-        "These subfeature changes do not on their own earn an additional whole-gate credit. "
-        "See [completed work and remaining small gaps](SMALL-GAPS.md) for evidence and scope.", "",
+        "These subfeature changes do not on their own earn an additional whole-gate credit.",
+        "",
         "| Next candidate | Work still needed |", "| --- | --- |",
         "| `ord` boundary/count cases | Establish zero/negative counts and overruns with a trustworthy reference |",
         "| Decimal `tonum` fidelity | Exact fixed-point wrapping, rounding and exponent parsing |",
@@ -392,7 +265,7 @@ def make_status(manifest, summary):
              "- [Full 173-gate checklist](../compatibility/coverage/CHECKLIST.md)",
              "- [Frozen rubric](../compatibility/coverage/capability-manifest.json)",
              "- [Historical 20-game metadata](../compatibility/top200/results.json)",
-             "- [Detailed planning report](../converter/PROGRESS.md)", "",
+             "",
              "Open **PROGRESS** in Pocket Arcade for the searchable API matrix and game-result explorer. "
              "Refreshing that view reloads evidence; it does not run tests or flash firmware. "
              "Re-audit affected gates after implementation changes, refresh source hashes, rerun the public suite and use "
@@ -475,14 +348,13 @@ def main():
         raise SystemExit("Audit is stale; re-audit these source files: " + ", ".join(summary["changed_since_audit"]))
     print(json.dumps({k: v for k, v in summary.items() if k not in ("categories", "source_hashes")}, indent=2))
     if args.write:
-        (ROOT / "converter/PROGRESS.md").write_text(make_overview(manifest, summary))
         (DEST / "CHECKLIST.md").write_text(make_checklist(manifest, entries, summary))
         (DEST / "progress-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
         (DEST / "assessment-check.json").write_text(json.dumps({k: v for k, v in summary.items() if k not in ("categories", "source_hashes")}, indent=2) + "\n")
         (ROOT / "docs").mkdir(exist_ok=True)
         (ROOT / "docs/STATUS.md").write_text(make_status(manifest, summary))
         (ROOT / "docs/status.svg").write_text(make_status_svg(manifest, summary))
-        print("Wrote converter/PROGRESS.md, docs/STATUS.md, docs/status.svg and compatibility/coverage reports.")
+        print("Wrote docs/STATUS.md, docs/status.svg and compatibility/coverage reports.")
 
 
 if __name__ == "__main__":

@@ -60,7 +60,7 @@ Directions map to PICO-8 buttons 0–3, A to 4 and B to 5. X or centre click pau
 - Nil, booleans, strings, arrays/record tables, insertion/deletion/counting, and frame-boundary garbage collection, including cycles through tables, closures and lexical cells.
 - Named, local and anonymous native functions; function values, methods, mutable captures, top-level locals, multiple returns and last-expression expansion. Up to 16 call arguments/results; no varargs.
 - Draw-palette numeric previous-register returns, bounded sparse/list table palettes and default mapping/transparency reset. Native bitwise functions convert operands with zero fallback; operator type checks remain strict. These use the existing partial numeric model and retain documented palette limits.
-- Raw table access/equality/length helpers, bounded `select` result tails, previous camera/cursor/clip state returns, transparency bitmasks and line continuation. See [small-gap details and remaining limits](../docs/SMALL-GAPS.md).
+- Raw table access/equality/length helpers, bounded `select` result tails, previous camera/cursor/clip state returns, transparency bitmasks and line continuation.
 - Lexical scopes, parallel/compound assignments, numeric `for`, built-in `all`/`pairs`/`ipairs` loops, `foreach`, `while`, `repeat`, `break`, conditionals and short-circuit logic.
 - `_init`, `_update`/`_update60`, `_draw`; basic pixel, rectangle, circle, line, text, sprite, map, clipping, camera and palette operations. Only documented implemented overloads are accepted.
 - Sprite/map/flag import and shared lower-sprite/map memory; player-one `btn`/`btnp` with default held-button repeat.
@@ -115,7 +115,7 @@ Earlier private testing reached **48/108 API names across eight scenarios**, inc
 
 ## Maintain status
 
-`python3 converter/coverage_report.py --write` regenerates the public [Status page](../docs/STATUS.md), [SVG chart](../docs/status.svg), detailed [planning report](PROGRESS.md), checklist and machine-readable summary. `--check` validates rubric consistency and source freshness. Re-audit changed implementation before updating evidence hashes; never award progress automatically for code size or test count. Scope/weight changes require a new rubric version.
+`python3 converter/coverage_report.py --write` regenerates the public [Status page](../docs/STATUS.md), [SVG chart](../docs/status.svg), checklist and machine-readable summary. `--check` validates rubric consistency and source freshness. Re-audit changed implementation before updating evidence hashes; never award progress automatically for code size or test count. Scope/weight changes require a new rubric version.
 
 ## Source layout and credits
 
